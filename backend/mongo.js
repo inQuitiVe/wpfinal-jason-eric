@@ -1,22 +1,8 @@
 import mongoose from "mongoose";
 
-function connectMongo() {
-  mongoose.connect(process.env.MONGO_URL, {
-    useNewUrlParser: true,
-    useUnifiedTopology: true,
-    useFindAndModify: false,
-  });
-
-  const db = mongoose.connection;
-
-  db.on("error", console.error.bind(console, "connection error:"));
-  db.once("open", function () {
-    console.log("Mongo Connected!");
-  });
+async function connect() {
+  await mongoose.connect(process.env.MONGO_URL);
+  console.log("Mongo database connected!");
 }
 
-const mongo = {
-  connect: connectMongo,
-};
-
-export default mongo;
+export default { connect };

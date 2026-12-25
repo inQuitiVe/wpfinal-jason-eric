@@ -1,41 +1,36 @@
-function copy(object) {
-  return JSON.parse(JSON.stringify(object));
-}
+import { randomBytes } from "crypto";
+
+import { requireLogin } from "../login.js";
+import { hash, matches } from "../password.js";
 
 const Mutation = {
-  async insertPeople(parent, args, { db, pubsub }, info) {
-    // let inserted = [];
-    let deleted = [];
-    try {
-      for (let i = 0; i < args.data.length; i++) {
-        const person = args.data[i];
-        const result = await db.People.findOne({ ssn: person.ssn });
-        if (!result) {
-          const new_people = await new db.People({ ...person });
-          new_people.save();
-        //   inserted.push(new_people);
-        } else {
-          const update_people = await db.People.findOneAndUpdate(
-            { ssn: person.ssn },
-            { ...person },
-            // { new: true }
-          );
-        //   inserted.push(result);
-          deleted.push(update_people);
-        }
-      }
+  async createFile(parent, args, context) {
+    const user = requireLogin(context);
+    const task = await new context.db.Task({ ...args, user }).save();
+    context.pubsub.publish(`TASK ${user}`, { taskrenew: task });
+    return task;
+  },
 
-      pubsub.publish("PEOPLE", {
-        people: {
-          inserted: args.data,
-          deleted: deleted,
-        },
-      });
-      return true;
-    } catch (err) {
-      console.log(err);
-      return false;
+  async registerUser(parent, { username, email, password }, { db }) {
+    if (await db.User.findOne({ username })) {
+      return { message: "The username has been used before." };
     }
+    await new db.User({ username, email, password: await hash(password) }).save();
+    return { message: "Registered!" };
+  },
+
+  async logInUser(parent, { username, password }, { db }) {
+    const user = await db.User.findOne({ username });
+    if (!user) return { message: "Username Not Found. Register First." };
+    if (!(await matches(password, user.password))) return { message: "Wrong Password" };
+    const token = randomBytes(32).toString("hex");
+    await new db.Session({ token, username }).save();
+    return { token, message: "Login Succeed!" };
+  },
+
+  async logOut(parent, args, { db, token, username }) {
+    if (username) await db.Session.deleteOne({ token });
+    return true;
   },
 };
 

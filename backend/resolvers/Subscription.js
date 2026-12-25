@@ -1,7 +1,10 @@
+import { requireLogin } from "../login.js";
+
 const Subscription = {
-  people: {
-    subscribe(parent, args, { pubsub }, info) {
-      return pubsub.asyncIterator("PEOPLE");
+  // Every user has a channel of their own.
+  taskrenew: {
+    subscribe(parent, args, context) {
+      return context.pubsub.asyncIterator(`TASK ${requireLogin(context)}`);
     },
   },
 };
