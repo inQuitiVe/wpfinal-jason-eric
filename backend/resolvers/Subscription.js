@@ -1,8 +1,12 @@
+import { withFilter } from "graphql-yoga";
+
 const Subscription = {
-  people: {
-    subscribe(parent, args, { pubsub }, info) {
-      return pubsub.asyncIterator("PEOPLE");
-    },
+  // Sends a new result only to the user it belongs to.
+  taskrenew: {
+    subscribe: withFilter(
+      (parent, args, { pubsub }) => pubsub.asyncIterator("TASK"),
+      ({ taskrenew }, { username }) => taskrenew.user === username
+    ),
   },
 };
 

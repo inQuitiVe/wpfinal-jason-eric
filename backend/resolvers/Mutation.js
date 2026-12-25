@@ -1,41 +1,25 @@
-function copy(object) {
-  return JSON.parse(JSON.stringify(object));
-}
+import { hash, matches } from "../password.js";
 
 const Mutation = {
-  async insertPeople(parent, args, { db, pubsub }, info) {
-    // let inserted = [];
-    let deleted = [];
-    try {
-      for (let i = 0; i < args.data.length; i++) {
-        const person = args.data[i];
-        const result = await db.People.findOne({ ssn: person.ssn });
-        if (!result) {
-          const new_people = await new db.People({ ...person });
-          new_people.save();
-        //   inserted.push(new_people);
-        } else {
-          const update_people = await db.People.findOneAndUpdate(
-            { ssn: person.ssn },
-            { ...person },
-            // { new: true }
-          );
-        //   inserted.push(result);
-          deleted.push(update_people);
-        }
-      }
+  async createFile(parent, args, { db, pubsub }) {
+    const task = await new db.Task(args).save();
+    pubsub.publish("TASK", { taskrenew: task });
+    return task;
+  },
 
-      pubsub.publish("PEOPLE", {
-        people: {
-          inserted: args.data,
-          deleted: deleted,
-        },
-      });
-      return true;
-    } catch (err) {
-      console.log(err);
-      return false;
+  async registerUser(parent, { username, email, password }, { db }) {
+    if (await db.User.findOne({ username })) {
+      return { message: "The username has been used before." };
     }
+    await new db.User({ username, email, password: await hash(password) }).save();
+    return { message: "Registered!" };
+  },
+
+  async logInUser(parent, { username, password }, { db }) {
+    const user = await db.User.findOne({ username });
+    if (!user) return { message: "Username Not Found. Register First." };
+    if (!(await matches(password, user.password))) return { message: "Wrong Password" };
+    return { id: user.id, message: "Login Succeed!" };
   },
 };
 

@@ -1,19 +1,26 @@
 import mongoose from "mongoose";
 
-const { Schema } = mongoose;
-mongoose.set('useCreateIndex', true);
+const User = mongoose.model(
+  "User",
+  new mongoose.Schema({
+    username: { type: String, required: true, unique: true },
+    email: String,
+    password: { type: String, required: true }, // salted hash, see password.js
+  })
+);
 
-const peopleSchema = new Schema({
-  ssn: { type: String, required: true, unique: true },
-  name: { type: String, required: true },
-  severity: { type: Number, required: true },
-  location: {
-    name: { type: String, required: true },
-    description: { type: String, required: false },
-  },
-});
+// One saved result. "class" names the page it comes from:
+// classification, mphand, mpbody or mpface.
+const Task = mongoose.model(
+  "Task",
+  new mongoose.Schema({
+    class: String,
+    num: Number,
+    image: [String],
+    text: [String],
+    prob: [Number],
+    user: String,
+  })
+);
 
-const People = mongoose.model("People", peopleSchema);
-const db = { People };
-
-export default db;
+export default { User, Task };

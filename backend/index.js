@@ -1,29 +1,26 @@
-import { GraphQLServer, PubSub } from 'graphql-yoga';
+import path from "path";
+import { fileURLToPath } from "url";
+import dotenv from "dotenv-defaults";
+import { GraphQLServer, PubSub } from "graphql-yoga";
 
-import db from './db';
-import Query from './resolvers/Query';
-import Mutation from './resolvers/Mutation';
-import Subscription from './resolvers/Subscription';
-import mongo from './mongo';
+import db from "./db.js";
+import Query from "./resolvers/Query.js";
+import Mutation from "./resolvers/Mutation.js";
+import Subscription from "./resolvers/Subscription.js";
+import mongo from "./mongo.js";
 
-require('dotenv-defaults').config();
-const pubsub = new PubSub();
+const here = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: path.join(here, ".env"), defaults: path.join(here, ".env.defaults") });
 
 const server = new GraphQLServer({
-    typeDefs: './src/schema.graphql',
-    resolvers: {
-        Query,
-        Mutation,
-        Subscription,
-    },
-    context: {
-        db,
-        pubsub,
-    },
+  typeDefs: path.join(here, "schema.graphql"),
+  resolvers: { Query, Mutation, Subscription },
+  context: { db, pubsub: new PubSub() },
 });
 
-mongo.connect();
+await mongo.connect();
 
-server.start({ port: process.env.PORT | 5000 }, () => {
-    console.log(`The server is up on port ${process.env.PORT | 5000}!`);
-});
+const port = Number(process.env.PORT);
+// The pictures are sent as text inside the request, so the limit is large.
+await server.start({ port, bodyParserOptions: { limit: "100mb", type: "application/json" } });
+console.log(`The server is up on port ${port}!`);
