@@ -3,6 +3,7 @@ import 'antd/dist/antd.css'
 import React, { useState } from "react";
 import { useMutation } from "@apollo/client";
 import { LOG_IN_USER,REGISTER_USER_MUTATION } from "../graphql";
+import { startSession } from "../client";
 
 const Login = (props) => {
   const [username, setUsername] = useState("");
@@ -44,6 +45,7 @@ const Login = (props) => {
       })
       if(res.data.logInUser.message === 'Login Succeed!'){
         message.success(res.data.logInUser.message,1)
+        startSession(res.data.logInUser.token)
         props.setuser(username)
       }
       else{

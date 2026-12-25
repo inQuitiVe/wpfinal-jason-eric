@@ -35,6 +35,7 @@ import BodyPose from './Components/mlmodels/mpbody/mpbody';
 import FaceMesh from './Components/mlmodels/mpface/mpface';
 import File from './Components/File';
 import Login from './Components/Login';
+import { endSession } from './client';
 
 
 const { Content, Sider } = Layout;
@@ -57,6 +58,7 @@ function Applayout (){
 
     const logOut = () =>{
       setuser(undefined)
+      endSession().catch(() => {})
     }
 
     const [anchorElNav, setAnchorElNav] = React.useState(null);
@@ -245,12 +247,12 @@ function Applayout (){
         </Layout>
         <Routes>
           <Route path="/" element={<Overview/>}></Route>
-          <Route path="/file" element={<File user={currentuser}/>}></Route>
-          <Route path="/classification" element={<Classification user={currentuser}/>}></Route>
-          <Route path="/transfer" element={<TransferKnn user={currentuser}/>}></Route>
-          <Route path="/handposedetection" element={<HandPose user={currentuser}/>}></Route>
-          <Route path="/bodyposeestimation" element={<BodyPose user={currentuser}/>}></Route>
-          <Route path="/facemesh" element={<FaceMesh user={currentuser}/>}></Route>
+          <Route path="/file" element={<File/>}></Route>
+          <Route path="/classification" element={<Classification/>}></Route>
+          <Route path="/transfer" element={<TransferKnn/>}></Route>
+          <Route path="/handposedetection" element={<HandPose/>}></Route>
+          <Route path="/bodyposeestimation" element={<BodyPose/>}></Route>
+          <Route path="/facemesh" element={<FaceMesh/>}></Route>
           {/* <Route path="/login" element={<Login changeuser={setuser}/>}></Route> */}
           {/* <Route path="/register" element={<Register changeuser={setuser}/>}></Route> */}
         </Routes>

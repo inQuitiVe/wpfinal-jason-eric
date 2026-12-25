@@ -9,7 +9,6 @@ const { Option } = Select;
 const {Title} = Typography
 
 function BodyPose(props){
-    const user = props.user;
     const [method, setMethod] = useState("1")
     const Changemethod = (value)=>{
         setMethod(value)
@@ -35,7 +34,7 @@ function BodyPose(props){
                 </Select>
             </div>
             <div>
-                {method === '1'?<MpbUpload user={user}/>:<MpbCamera></MpbCamera>}
+                {method === '1'?<MpbUpload/>:<MpbCamera></MpbCamera>}
             </div>
         </div>
     )

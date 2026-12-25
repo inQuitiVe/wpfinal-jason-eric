@@ -11,7 +11,6 @@ const { Option } = Select;
 const {Title} = Typography
 
 function Classification(props){
-    const user = props.user;
     
     const [topclass, setTopclass] = useState("3")
     
@@ -50,7 +49,7 @@ function Classification(props){
                 <Title level = {4}>predictions. (Return the class names with the largest {topclass} likelihood.)</Title>
             </div>
             <>
-                <ImgUpload  user={user} topclass={topclass}/>
+                <ImgUpload  topclass={topclass}/>
             </>
         </div>
     )

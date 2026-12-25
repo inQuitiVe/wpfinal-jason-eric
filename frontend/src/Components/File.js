@@ -17,21 +17,20 @@ const Labeled = ({result}) => (
 )
 
 // The saved results of one model. New results appear while the page is open.
-const Section = ({title, user, type, children}) => {
+const Section = ({title, type, children}) => {
   const {data, subscribeToMore} = useQuery(GET_USER_FILE_QUERY, {
-    variables: {username: user, class: type},
+    variables: {class: type},
     fetchPolicy: "network-only",
   });
 
   useEffect(() => subscribeToMore({
     document: TASK_RENEW_SUBSCRIPTION,
-    variables: {username: user},
     updateQuery: (prev, { subscriptionData }) => {
       const result = subscriptionData.data?.taskrenew
       if (result?.class !== type) return prev
       return {getUserFile: [...(prev.getUserFile || []), result]}
     },
-  }), [subscribeToMore, user, type]);
+  }), [subscribeToMore, type]);
 
   const results = data?.getUserFile || []
   return (
@@ -43,7 +42,7 @@ const Section = ({title, user, type, children}) => {
   )
 }
 
-const File = ({user}) => {
+const File = () => {
   const picture = (result, i) => <Picture key={i} src={result.image}/>
   return (
     <div className="site-layout-background" style={{ padding: 40}}>
@@ -52,10 +51,10 @@ const File = ({user}) => {
       <Title level={4} style={{fontFamily: "monospace", paddingLeft: 40, paddingRight: "20%", textIndent: "2em", lineHeight: 2}}>
         This page shows your saved results of face mesh, hand pose detection, body pose estimation and classification.
       </Title>
-      <Section title="Face Mesh" user={user} type="mpface">{picture}</Section>
-      <Section title="Hand Pose Detection" user={user} type="mphand">{picture}</Section>
-      <Section title="Body Pose Estimation" user={user} type="mpbody">{picture}</Section>
-      <Section title="Classification" user={user} type="classification">
+      <Section title="Face Mesh" type="mpface">{picture}</Section>
+      <Section title="Hand Pose Detection" type="mphand">{picture}</Section>
+      <Section title="Body Pose Estimation" type="mpbody">{picture}</Section>
+      <Section title="Classification" type="classification">
         {(result, i) => <Labeled key={i} result={result}/>}
       </Section>
     </div>

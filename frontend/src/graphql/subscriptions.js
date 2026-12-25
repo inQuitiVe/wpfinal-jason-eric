@@ -1,8 +1,8 @@
 import { gql } from "@apollo/client";
 
 export const TASK_RENEW_SUBSCRIPTION = gql`
-  subscription TaskRenew($username: String!) {
-    taskrenew(username: $username) {
+  subscription TaskRenew {
+    taskrenew {
       image
       class
       text

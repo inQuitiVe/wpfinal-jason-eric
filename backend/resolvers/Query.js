@@ -1,6 +1,8 @@
+import { requireLogin } from "../login.js";
+
 const Query = {
-  getUserFile(parent, args, { db }) {
-    return db.Task.find({ user: args.username, class: args.class });
+  getUserFile(parent, args, context) {
+    return context.db.Task.find({ user: requireLogin(context), class: args.class });
   },
 };
 

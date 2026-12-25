@@ -1,5 +1,5 @@
 import "antd/dist/antd.css"
-import { useState,useEffect } from 'react';
+import { useState,useEffect,useRef } from 'react';
 import {Typography,Divider,message} from 'antd'
 import { Select } from 'antd';
 import * as mobileNet from "@tensorflow-models/mobilenet"
@@ -21,6 +21,7 @@ function TransferKnn(props){
     const [classimg3, setClassimg3] = useState([])
     const [currentclass, setCurrentclass] = useState('1')
     const [intervalId, setIntervalId] = useState(0);
+    const latestPredict = useRef()
     const handleClick = (classifier,webcam,key) => {
         if (intervalId) {
         clearInterval(intervalId);
@@ -29,7 +30,7 @@ function TransferKnn(props){
         return;
         }
         message.success({ content: 'Start!', key, duration: 1 })
-        const newIntervalId = setInterval(()=>Capturepredict(classifier,webcam), 1000);
+        const newIntervalId = setInterval(()=>latestPredict.current(classifier,webcam), 1000);
         setIntervalId(newIntervalId);
     };
     // Stops the detection when the user leaves the page
@@ -93,6 +94,9 @@ function TransferKnn(props){
         
             await tf.nextFrame();
     }
+
+    // The running prediction always uses the K and the names that the page shows
+    latestPredict.current = Capturepredict
 
     const Changename=(value)=>{
         if(currentclass==='1' && value)setTabname1(value)

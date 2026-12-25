@@ -1,20 +1,22 @@
 type Query {
-  getUserFile(username: String!, class: String!): [Task!]
+  getUserFile(class: String!): [Task!]
 }
 
 type Mutation {
-  createFile(user: String, class: String, num: Int, image: [String], text: [String], prob: [Float]): Task!
+  createFile(class: String, num: Int, image: [String], text: [String], prob: [Float]): Task!
   registerUser(username: String!, email: String!, password: String!): Loginmessage!
   logInUser(username: String!, password: String!): Loginmessage!
+  logOut: Boolean!
 }
 
 type Subscription {
-  taskrenew(username: String!): Task!
+  taskrenew: Task!
 }
 
-# "id" is set only after a successful login.
+# "token" is set only after a successful login. The client sends it with every
+# request, in the header "authorization" or as "token" when it opens a WebSocket.
 type Loginmessage {
-  id: ID
+  token: String
   message: String!
 }
 

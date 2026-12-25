@@ -1,12 +1,11 @@
-import { withFilter } from "graphql-yoga";
+import { requireLogin } from "../login.js";
 
 const Subscription = {
-  // Sends a new result only to the user it belongs to.
+  // Every user has a channel of their own.
   taskrenew: {
-    subscribe: withFilter(
-      (parent, args, { pubsub }) => pubsub.asyncIterator("TASK"),
-      ({ taskrenew }, { username }) => taskrenew.user === username
-    ),
+    subscribe(parent, args, context) {
+      return context.pubsub.asyncIterator(`TASK ${requireLogin(context)}`);
+    },
   },
 };
 

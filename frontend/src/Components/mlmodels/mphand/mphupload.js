@@ -9,7 +9,6 @@ import { useMutation } from "@apollo/client";
 import { CREATE_FILE_MUTATION } from "../../../graphql";
 
 const MphUpload = (props) => {
-    const user = props.user;
     const [CreateFile] = useMutation(CREATE_FILE_MUTATION);
     const imgElement = useRef();
     const canvasElement = useRef()
@@ -36,7 +35,6 @@ const MphUpload = (props) => {
                 class:"mphand",
                 num:1,
                 image: [url],
-                user: user,
             }
         })
     }

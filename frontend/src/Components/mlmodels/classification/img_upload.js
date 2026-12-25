@@ -9,7 +9,6 @@ import { CREATE_FILE_MUTATION } from "../../../graphql";
 import Classlist from "./classlist"
 
 const Img_upload = (props) => {
-    const user = props.user;
     const topclass = props.topclass;
     const [CreateFile] = useMutation(CREATE_FILE_MUTATION);
     const imgElement = useRef();
@@ -39,7 +38,6 @@ const Img_upload = (props) => {
                     class:"classification",
                     num: parseInt(topclass,10),
                     image: [url],
-                    user: user,
                     text: selected.classname,
                     prob: selected.probability
                 }

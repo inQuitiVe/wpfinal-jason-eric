@@ -12,10 +12,15 @@ import mongo from "./mongo.js";
 const here = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.join(here, ".env"), defaults: path.join(here, ".env.defaults") });
 
+const pubsub = new PubSub();
 const server = new GraphQLServer({
   typeDefs: path.join(here, "schema.graphql"),
   resolvers: { Query, Mutation, Subscription },
-  context: { db, pubsub: new PubSub() },
+  context: async ({ request, connection }) => {
+    const token = connection ? connection.context.token : request.get("authorization");
+    const session = typeof token === "string" && (await db.Session.findOne({ token }));
+    return { db, pubsub, token, username: session ? session.username : null };
+  },
 });
 
 await mongo.connect();

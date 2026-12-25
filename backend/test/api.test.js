@@ -14,13 +14,16 @@ const DB = process.env.TEST_MONGO_URL || "mongodb://127.0.0.1:27017/ml-playgroun
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 let server;
 
-const api = async (query, variables) => {
+const send = async (query, variables, token) => {
   const res = await fetch(`http://localhost:${PORT}`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", ...(token && { authorization: token }) },
     body: JSON.stringify({ query, variables }),
   });
-  const { data, errors } = await res.json();
+  return res.json();
+};
+const api = async (...args) => {
+  const { data, errors } = await send(...args);
   assert.equal(errors, undefined, JSON.stringify(errors));
   return data;
 };
@@ -28,9 +31,14 @@ const register = (u, p) =>
   api(`mutation($u:String!,$p:String!){registerUser(username:$u,email:"a@example.com",password:$p){message}}`, { u, p })
     .then((d) => d.registerUser.message);
 const logIn = (u, p) =>
-  api(`mutation($u:String!,$p:String!){logInUser(username:$u,password:$p){id message}}`, { u, p }).then((d) => d.logInUser);
-const save = (user, text) =>
-  api(`mutation($user:String,$text:[String]){createFile(user:$user,class:"classification",num:3,image:["data:,"],text:$text,prob:[0.5]){id}}`, { user, text: [text] });
+  api(`mutation($u:String!,$p:String!){logInUser(username:$u,password:$p){token message}}`, { u, p }).then((d) => d.logInUser);
+const newUser = async (u) => {
+  await register(u, "pw");
+  return (await logIn(u, "pw")).token;
+};
+const SAVE = `mutation($text:[String]){createFile(class:"classification",num:3,image:["data:,"],text:$text,prob:[0.5]){user}}`;
+const LIST = `query($c:String!){getUserFile(class:$c){text prob}}`;
+const list = (token, c = "classification") => api(LIST, { c }, token).then((d) => d.getUserFile);
 
 before(async () => {
   await mongoose.connect(DB);
@@ -52,10 +60,11 @@ after(async () => {
 test("only the right password logs in", async () => {
   assert.equal(await register("ann", "correct horse"), "Registered!");
   assert.equal(await register("ann", "other"), "The username has been used before.");
-  assert.equal((await logIn("ann", "correct horse")).message, "Login Succeed!");
-  assert.ok((await logIn("ann", "correct horse")).id);
-  assert.deepEqual(await logIn("ann", "wrong"), { id: null, message: "Wrong Password" });
-  assert.deepEqual(await logIn("nobody", "x"), { id: null, message: "Username Not Found. Register First." });
+  const good = await logIn("ann", "correct horse");
+  assert.equal(good.message, "Login Succeed!");
+  assert.match(good.token, /^[0-9a-f]{64}$/);
+  assert.deepEqual(await logIn("ann", "wrong"), { token: null, message: "Wrong Password" });
+  assert.deepEqual(await logIn("nobody", "x"), { token: null, message: "Username Not Found. Register First." });
 });
 
 test("the database holds a salted hash, not the password", async () => {
@@ -68,23 +77,40 @@ test("the database holds a salted hash, not the password", async () => {
 });
 
 test("results are saved per user and per model", async () => {
-  await save("ann", "tabby");
-  await save("bob", "beagle");
-  const query = `query($u:String!,$c:String!){getUserFile(username:$u,class:$c){text prob}}`;
-  assert.deepEqual((await api(query, { u: "ann", c: "classification" })).getUserFile, [{ text: ["tabby"], prob: [0.5] }]);
-  assert.deepEqual((await api(query, { u: "ann", c: "mpface" })).getUserFile, []);
+  const [dan, eve] = [await newUser("dan"), await newUser("eve")];
+  assert.equal((await api(SAVE, { text: ["tabby"] }, dan)).createFile.user, "dan");
+  await api(SAVE, { text: ["beagle"] }, eve);
+  assert.deepEqual(await list(dan), [{ text: ["tabby"], prob: [0.5] }]);
+  assert.deepEqual(await list(dan, "mpface"), []);
+});
+
+test("saving and reading need a login, and a logout ends it", async () => {
+  const token = await newUser("fay");
+  for (const t of [undefined, "0".repeat(64)]) {
+    assert.equal((await send(SAVE, { text: ["x"] }, t)).errors[0].message, "Log in first.");
+    assert.equal((await send(LIST, { c: "classification" }, t)).errors[0].message, "Log in first.");
+  }
+  await api("mutation{logOut}", {}, token);
+  assert.equal((await send(LIST, { c: "classification" }, token)).errors[0].message, "Log in first.");
 });
 
 test("a new result is sent only to its user", async () => {
-  const client = new SubscriptionClient(`ws://localhost:${PORT}`, {}, WebSocket);
-  const seen = [];
-  client.request({ query: `subscription($u:String!){taskrenew(username:$u){text}}`, variables: { u: "ann" } })
-    .subscribe({ next: ({ data }) => seen.push(data.taskrenew.text[0]) });
-  await new Promise((r) => client.onConnected(r));
+  const [gus, hal] = [await newUser("gus"), await newUser("hal")];
+  const watch = async (params) => {
+    const client = new SubscriptionClient(`ws://localhost:${PORT}`, { connectionParams: params }, WebSocket);
+    const seen = [];
+    client.request({ query: "subscription{taskrenew{text}}" })
+      .subscribe({ next: ({ data, errors }) => seen.push(errors ? errors[0].message : data.taskrenew.text[0]), error: (e) => seen.push(e.message) });
+    await new Promise((r) => client.onConnected(r));
+    return { client, seen };
+  };
+  const [mine, stranger] = [await watch({ token: gus }), await watch({})];
   await new Promise((r) => setTimeout(r, 300));
-  await save("bob", "for bob");
-  await save("ann", "for ann");
+  await api(SAVE, { text: ["for hal"] }, hal);
+  await api(SAVE, { text: ["for gus"] }, gus);
   await new Promise((r) => setTimeout(r, 300));
-  client.close();
-  assert.deepEqual(seen, ["for ann"]);
+  mine.client.close();
+  stranger.client.close();
+  assert.deepEqual(mine.seen, ["for gus"]);
+  assert.deepEqual(stranger.seen, ["Log in first."]);
 });

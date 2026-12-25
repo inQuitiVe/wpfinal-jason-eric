@@ -23,8 +23,9 @@
 ## How it fits together
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph B[Browser]
+    direction LR
     P[React pages] -- picture --> M[TensorFlow.js models]
     M -- prediction --> P
   end
@@ -37,18 +38,18 @@ flowchart LR
 
 - **The model comes to the picture.** The browser downloads the model once and computes on the user's own device. The live camera needs no video upload, and the server only stores accounts and saved results.
 - **New classes without training.** MobileNet turns each camera picture into a list of features, and KNN looks for the stored pictures with the most similar features. Four pictures per class are enough to tell a hand from a dog in the film above, with no training run. The user chooses how many neighbors K vote.
-- **History without reloading.** The history page subscribes to new results over WebSocket. A new result goes only to the history page of its own user.
-- **No readable passwords.** The server stores a salted scrypt hash of each password.
+- **History without reloading.** The history page subscribes to new results over WebSocket, so a result saved in one window appears in the other.
+- **Results belong to their user.** A login returns a random token. The server finds the user by this token, never by a name in the request, before it reads, saves or sends a result. Passwords are stored as salted scrypt hashes.
 
 ## How it was built
 
 | Stage | Work | Where |
 |---|---|---|
 | Models | One page per model, with drawing of hand, body and face points on a canvas | [`frontend/src/Components/mlmodels`](frontend/src/Components/mlmodels) |
-| Accounts and history | Registration, login and the live history page | [`frontend/src/Components`](frontend/src/Components) |
+| Accounts and history | Registration, login and the live history page | [`frontend/src/Components`](frontend/src/Components), [`frontend/src/client.js`](frontend/src/client.js) |
 | API | GraphQL schema with queries, mutations and a subscription | [`backend/schema.graphql`](backend/schema.graphql), [`backend/resolvers`](backend/resolvers) |
 | Storage | Users and saved results in MongoDB | [`backend/db.js`](backend/db.js) |
-| Tests | Login, password storage, history and live updates against a real database | [`backend/test`](backend/test) |
+| Tests | Login, password storage, access to results and live updates against a real database | [`backend/test`](backend/test) |
 
 ## Run it
 
